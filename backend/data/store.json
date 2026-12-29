@@ -1,0 +1,38 @@
+{
+  "links": {
+    "Telegram": "https://t.me/",
+    "Instagram": "https://www.instagram.com/",
+    "Facebook": "https://www.facebook.com/",
+    "TikTok": "https://www.tiktok.com/"
+  },
+  "categories": [
+    "Logo",
+    "Branding",
+    "Business Card",
+    "Packaging",
+    "T-shirt",
+    "Poster & Banner",
+    "Social Media"
+  ],
+  "views": [
+    { "name": "Front", "transform": "" },
+    { "name": "Tilted", "transform": "rotate(-14 400 300)" },
+    { "name": "Side angle", "transform": "matrix(.82 .14 0 1 72 -56)" },
+    { "name": "Close-up", "transform": "" },
+    { "name": "Kraft paper", "transform": "" },
+    { "name": "Black surface", "transform": "" },
+    { "name": "Concrete", "transform": "" }
+  ],
+  "mockups": [
+    { "id": 1, "title": "Debossed Mark", "cat": "Logo", "premium": 0, "pop": 88, "formats": ["PNG", "PSD"], "c": "#FF6500", "downloads": 0, "description": "A debossed mark mockup that shows your branding in a real-world setting, so you can preview the presentation before printing." },
+    { "id": 2, "title": "Studio Stationery Set", "cat": "Branding", "premium": 1, "pop": 95, "formats": ["PNG", "PSD"], "c": "#1b1b1b", "downloads": 0, "description": "A studio stationery set mockup featuring letterhead, envelope and business card arranged for a cohesive brand presentation." },
+    { "id": 3, "title": "Stacked Cards", "cat": "Business Card", "premium": 0, "pop": 91, "formats": ["PNG", "PSD"], "c": "#d9d4cc", "downloads": 0, "description": "A stacked cards mockup with clean studio shadows to showcase front and back business card typography and mark placement." },
+    { "id": 4, "title": "Coffee Pouch", "cat": "Packaging", "premium": 1, "pop": 84, "formats": ["PNG", "PSD"], "c": "#3a2a20", "downloads": 0, "description": "A matte coffee pouch packaging mockup ideal for specialty roasters and artisan food brands." },
+    { "id": 5, "title": "Heavyweight Tee", "cat": "T-shirt", "premium": 0, "pop": 97, "formats": ["PNG", "PSD"], "c": "#2f4a3c", "downloads": 0, "description": "A heavyweight tee apparel mockup designed to display chest prints, logos and merch graphics cleanly." },
+    { "id": 6, "title": "Street Poster", "cat": "Poster & Banner", "premium": 0, "pop": 79, "formats": ["PNG"], "c": "#23356b", "downloads": 0, "description": "A bold street poster mockup built for event flyers, campaign visuals and typographic displays." },
+    { "id": 7, "title": "Feed Post Phone", "cat": "Social Media", "premium": 0, "pop": 73, "formats": ["PNG"], "c": "#7b2d42", "downloads": 0, "description": "A feed post phone mockup that shows how your social media visuals look inside a modern mobile frame." },
+    { "id": 8, "title": "Mailer Box", "cat": "Packaging", "premium": 0, "pop": 66, "formats": ["PNG", "PSD"], "c": "#FF6500", "downloads": 0, "description": "A mailer box packaging mockup for e-commerce brands wanting to preview unboxing identity before production." },
+    { "id": 9, "title": "Night Signage Logo", "cat": "Logo", "premium": 1, "pop": 70, "formats": ["PNG", "PSD"], "c": "#111111", "downloads": 0, "description": "An illuminated night signage logo mockup to preview storefront visibility and bold brand contrast." }
+  ],
+  "messages": []
+}

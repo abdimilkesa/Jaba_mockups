@@ -1,0 +1,15 @@
+<svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stacked Business Cards mockup">
+            <rect width="320" height="240" fill="#e9e7e2"/>
+            <g transform="rotate(-14 160 120)">
+              <!-- Bottom stack shadow -->
+              <rect x="66" y="88" width="188" height="104" rx="5" fill="#000" opacity="0.16"/>
+              <!-- Lower cards -->
+              <rect x="62" y="80" width="188" height="104" rx="5" fill="#27272a"/>
+              <rect x="62" y="74" width="188" height="104" rx="5" fill="#02462e"/>
+              <!-- Top card -->
+              <rect x="62" y="66" width="188" height="104" rx="5" fill="#111113"/>
+              <circle cx="88" cy="96" r="10" fill="#02462e"/>
+              <rect x="80" y="128" width="84" height="6" rx="2" fill="#fafafa"/>
+              <rect x="80" y="142" width="56" height="4" rx="2" fill="#71717a"/>
+            </g>
+          </svg>

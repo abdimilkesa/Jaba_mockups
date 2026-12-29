@@ -1,0 +1,23 @@
+<svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Coffee Pouch packaging mockup">
+            <defs>
+              <linearGradient id="pouchGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#141416"/>
+                <stop offset="45%" stop-color="#27272b"/>
+                <stop offset="100%" stop-color="#111113"/>
+              </linearGradient>
+            </defs>
+            <rect width="320" height="240" fill="#d9d4cb"/>
+            <!-- Ground shadow -->
+            <ellipse cx="160" cy="204" rx="68" ry="12" fill="#000" opacity="0.22"/>
+            <!-- Pouch body -->
+            <path d="M108 38 L212 38 L224 196 Q160 208 96 196 Z" fill="url(#pouchGrad)"/>
+            <!-- Top crimp seal -->
+            <rect x="108" y="38" width="104" height="14" fill="#1d1d21"/>
+            <line x1="108" y1="52" x2="212" y2="52" stroke="#3f3f46" stroke-width="1"/>
+            <!-- Front label -->
+            <rect x="118" y="84" width="84" height="86" rx="4" fill="#f7f5f0"/>
+            <rect x="118" y="84" width="84" height="14" rx="2" fill="#fec700"/>
+            <text x="160" y="128" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="14" fill="#111">ROAST</text>
+            <text x="160" y="144" text-anchor="middle" font-family="Instrument Sans, sans-serif" font-weight="600" font-size="8" fill="#71717a">ETHIOPIA • 250G</text>
+            <rect x="138" y="154" width="44" height="3" rx="1.5" fill="#d4d4d8"/>
+          </svg>

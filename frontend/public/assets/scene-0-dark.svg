@@ -1,0 +1,38 @@
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Studio Stationery Set mockup">
+            <defs>
+              <linearGradient id="bg1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#232327"/>
+                <stop offset="100%" stop-color="#141416"/>
+              </linearGradient>
+              <filter id="drop" x="-15%" y="-15%" width="140%" height="140%">
+                <feDropShadow dx="10" dy="16" stdDeviation="12" flood-color="#000" flood-opacity="0.45"/>
+              </filter>
+            </defs>
+            <rect width="640" height="360" fill="url(#bg1)"/>
+            <!-- Subtle studio light beam -->
+            <polygon points="0,0 380,0 160,360 0,360" fill="#ffffff" opacity="0.03"/>
+            <!-- Letterhead -->
+            <g transform="rotate(-8 220 180)" filter="url(#drop)">
+              <rect x="115" y="42" width="195" height="270" rx="4" fill="#f7f5f0"/>
+              <rect x="135" y="64" width="38" height="8" rx="2" fill="#fec700"/>
+              <rect x="135" y="82" width="120" height="5" rx="2" fill="#222"/>
+              <rect x="135" y="106" width="150" height="3" rx="1.5" fill="#d4d4d0"/>
+              <rect x="135" y="116" width="140" height="3" rx="1.5" fill="#d4d4d0"/>
+              <rect x="135" y="126" width="155" height="3" rx="1.5" fill="#d4d4d0"/>
+              <rect x="135" y="148" width="110" height="3" rx="1.5" fill="#d4d4d0"/>
+              <rect x="135" y="158" width="135" height="3" rx="1.5" fill="#d4d4d0"/>
+            </g>
+            <!-- Envelope -->
+            <g transform="rotate(6 410 190)" filter="url(#drop)">
+              <rect x="295" y="118" width="235" height="142" rx="4" fill="#18181b" stroke="#2c2c30"/>
+              <path d="M295 120 L412 198 L530 120" fill="none" stroke="#303036" stroke-width="2"/>
+              <circle cx="412" cy="198" r="10" fill="#fec700"/>
+              <rect x="315" y="232" width="60" height="5" rx="2" fill="#52525b"/>
+            </g>
+            <!-- Business Card -->
+            <g transform="rotate(-12 415 275)" filter="url(#drop)">
+              <rect x="365" y="220" width="128" height="76" rx="4" fill="#fec700"/>
+              <text x="380" y="255" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="14" fill="#fff">JABAA.</text>
+              <rect x="380" y="266" width="54" height="3" rx="1.5" fill="rgba(255,255,255,0.7)"/>
+            </g>
+          </svg>
