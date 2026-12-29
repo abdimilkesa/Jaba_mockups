@@ -42,4 +42,48 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  // Admin endpoints
+  updateConfig: (payload) =>
+    request('/api/config', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  createMockup: (payload) =>
+    request('/api/mockups', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateMockup: (id, payload) =>
+    request(`/api/mockups/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteMockup: (id) =>
+    request(`/api/mockups/${id}`, {
+      method: 'DELETE',
+    }),
+  getMessages: () => request('/api/contact'),
+  markMessage: (id, read) =>
+    request(`/api/contact/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ read }),
+    }),
+  deleteMessage: (id) =>
+    request(`/api/contact/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  createCategory: (name) =>
+    request('/api/categories', {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    }),
+  renameCategory: (oldName, newName) =>
+    request(`/api/categories/${encodeURIComponent(oldName)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name: newName }),
+    }),
+  deleteCategory: (name) =>
+    request(`/api/categories/${encodeURIComponent(name)}`, {
+      method: 'DELETE',
+    }),
 };

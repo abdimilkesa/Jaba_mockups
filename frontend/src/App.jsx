@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage.jsx';
 import MockupsPage from './pages/MockupsPage.jsx';
 import DetailPage from './pages/DetailPage.jsx';
 import AboutPage from './pages/AboutPage.jsx';
+import AdminPage from './pages/AdminPage.jsx';
 import { api } from './utils/api.js';
 
 const DEFAULT_LINKS = {
@@ -198,7 +199,38 @@ export default function App() {
     [allMockups, hash]
   );
 
+  const reloadCatalog = useCallback(async () => {
+    try {
+      const [configRes, mockupsRes, statsRes] = await Promise.all([
+        api.getConfig(),
+        api.getMockups({ sort: 'Latest' }),
+        api.getStats(),
+      ]);
+      if (configRes.links) setLinks(configRes.links);
+      if (configRes.categories) setCategories(configRes.categories);
+      setAllMockups(mockupsRes.items || []);
+      setFilteredMockups(mockupsRes.items || []);
+      setStats(statsRes);
+      setApiError('');
+    } catch {
+      // ignore refresh errors
+    }
+  }, []);
+
   const telegramUrl = links?.Telegram || 'https://t.me/';
+
+  if (hash === 'admin') {
+    return (
+      <AdminPage
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        allMockups={allMockups}
+        categories={categories}
+        links={links}
+        onDataChanged={reloadCatalog}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen">

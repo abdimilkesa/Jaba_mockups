@@ -13,7 +13,7 @@ const app = express();
 const PORT = Number(process.env.PORT) || 5000;
 
 app.use(cors());
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '5mb' }));
 
 // Health check
 app.get('/api/health', (_req, res) => {
@@ -25,7 +25,31 @@ app.get('/api/config', async (_req, res, next) => {
   try {
     const store = await readStore();
     res.json({
-      name: 'JABAA CREATIVITY',
+      name: store.studio || 'JABAA CREATIVITY',
+      email: store.email || '',
+      links: store.links,
+      categories: store.categories,
+      views: store.views,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Update studio configuration (admin endpoint)
+app.patch('/api/config', async (req, res, next) => {
+  try {
+    const store = await readStore();
+    const { name, email, links } = req.body || {};
+    if (typeof name === 'string') store.studio = name.trim() || 'JABAA CREATIVITY';
+    if (typeof email === 'string') store.email = email.trim();
+    if (links && typeof links === 'object') {
+      store.links = { ...store.links, ...links };
+    }
+    await writeStore(store);
+    res.json({
+      name: store.studio || 'JABAA CREATIVITY',
+      email: store.email || '',
       links: store.links,
       categories: store.categories,
       views: store.views,
@@ -134,7 +158,20 @@ app.post('/api/mockups/:id/download', async (req, res, next) => {
 // Create a new mockup (admin endpoint)
 app.post('/api/mockups', async (req, res, next) => {
   try {
-    const { title, cat, premium = 0, pop = 50, formats = ['PNG'], c = '#02462e', description = '' } = req.body || {};
+    const {
+      title,
+      cat,
+      premium = 0,
+      pop = 50,
+      formats = ['PNG'],
+      c = '#02462e',
+      description = '',
+      tags = '',
+      status = 'Published',
+      img = '',
+      gallery = [],
+      psd = null,
+    } = req.body || {};
     if (!title || !String(title).trim()) {
       return res.status(400).json({ error: 'Title is required' });
     }
@@ -158,11 +195,60 @@ app.post('/api/mockups', async (req, res, next) => {
       formats: [...new Set(validFormats)],
       c: /^#[0-9a-fA-F]{3,8}$/.test(String(c)) ? String(c) : '#02462e',
       downloads: 0,
+      status: status === 'Draft' ? 'Draft' : 'Published',
+      date: new Date().toISOString().slice(0, 10),
+      tags: String(tags || '').trim(),
+      img: typeof img === 'string' ? img : '',
+      gallery: Array.isArray(gallery) ? gallery.slice(0, 4) : [],
+      psd: psd && typeof psd === 'object' ? psd : null,
       description: String(description).trim() || `A ${String(title).trim().toLowerCase()} mockup that shows your branding in a real-world setting.`,
     };
     store.mockups.push(newItem);
     await writeStore(store);
     res.status(201).json(newItem);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Update an existing mockup (admin endpoint)
+app.patch('/api/mockups/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ error: 'Invalid mockup ID' });
+    }
+    const store = await readStore();
+    const item = store.mockups.find((m) => m.id === id);
+    if (!item) {
+      return res.status(404).json({ error: 'Mockup not found' });
+    }
+    const { title, cat, premium, pop, formats, c, description, tags, status, img, gallery, psd } = req.body || {};
+    if (title !== undefined) {
+      if (!String(title).trim()) return res.status(400).json({ error: 'Title is required' });
+      item.title = String(title).trim();
+    }
+    if (cat !== undefined) {
+      if (!store.categories.includes(cat)) {
+        return res.status(400).json({ error: `Category must be one of: ${store.categories.join(', ')}` });
+      }
+      item.cat = cat;
+    }
+    if (premium !== undefined) item.premium = premium ? 1 : 0;
+    if (pop !== undefined) item.pop = Number(pop) || 0;
+    if (Array.isArray(formats)) {
+      const valid = formats.map((f) => String(f).toUpperCase()).filter((f) => f === 'PNG' || f === 'PSD');
+      if (valid.length) item.formats = [...new Set(valid)];
+    }
+    if (c !== undefined && /^#[0-9a-fA-F]{3,8}$/.test(String(c))) item.c = String(c);
+    if (description !== undefined) item.description = String(description).trim();
+    if (tags !== undefined) item.tags = String(tags).trim();
+    if (status === 'Published' || status === 'Draft') item.status = status;
+    if (typeof img === 'string') item.img = img;
+    if (Array.isArray(gallery)) item.gallery = gallery.slice(0, 4);
+    if (psd !== undefined) item.psd = psd && typeof psd === 'object' ? psd : null;
+    await writeStore(store);
+    res.json(item);
   } catch (err) {
     next(err);
   }
@@ -226,6 +312,93 @@ app.get('/api/contact', async (_req, res, next) => {
   try {
     const store = await readStore();
     res.json({ messages: store.messages, total: store.messages.length });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Mark contact message read/unread (admin endpoint)
+app.patch('/api/contact/:id', async (req, res, next) => {
+  try {
+    const store = await readStore();
+    const msg = store.messages.find((m) => String(m.id) === req.params.id);
+    if (!msg) return res.status(404).json({ error: 'Message not found' });
+    if (typeof req.body?.read === 'boolean') msg.read = req.body.read;
+    await writeStore(store);
+    res.json(msg);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Delete contact message (admin endpoint)
+app.delete('/api/contact/:id', async (req, res, next) => {
+  try {
+    const store = await readStore();
+    const idx = store.messages.findIndex((m) => String(m.id) === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Message not found' });
+    const [removed] = store.messages.splice(idx, 1);
+    await writeStore(store);
+    res.json({ deleted: removed });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Add category (admin endpoint)
+app.post('/api/categories', async (req, res, next) => {
+  try {
+    const name = String(req.body?.name || '').trim();
+    if (!name) return res.status(400).json({ error: 'Category name is required' });
+    const store = await readStore();
+    if (store.categories.some((c) => c.toLowerCase() === name.toLowerCase())) {
+      return res.status(400).json({ error: 'That category already exists' });
+    }
+    store.categories.push(name);
+    await writeStore(store);
+    res.status(201).json({ categories: store.categories });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Rename category (admin endpoint)
+app.patch('/api/categories/:name', async (req, res, next) => {
+  try {
+    const oldName = decodeURIComponent(req.params.name);
+    const newName = String(req.body?.name || '').trim();
+    if (!newName) return res.status(400).json({ error: 'Category name is required' });
+    const store = await readStore();
+    const idx = store.categories.findIndex((c) => c === oldName);
+    if (idx === -1) return res.status(404).json({ error: 'Category not found' });
+    if (store.categories.some((c, i) => i !== idx && c.toLowerCase() === newName.toLowerCase())) {
+      return res.status(400).json({ error: 'That category already exists' });
+    }
+    store.categories[idx] = newName;
+    store.mockups.forEach((m) => {
+      if (m.cat === oldName) m.cat = newName;
+    });
+    await writeStore(store);
+    res.json({ categories: store.categories });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Delete category (admin endpoint)
+app.delete('/api/categories/:name', async (req, res, next) => {
+  try {
+    const name = decodeURIComponent(req.params.name);
+    const store = await readStore();
+    const used = store.mockups.some((m) => m.cat === name);
+    if (used) {
+      return res.status(400).json({ error: 'Move or delete its mockups first.' });
+    }
+    const idx = store.categories.findIndex((c) => c === name);
+    if (idx === -1) return res.status(404).json({ error: 'Category not found' });
+    store.categories.splice(idx, 1);
+    await writeStore(store);
+    res.json({ categories: store.categories });
   } catch (err) {
     next(err);
   }
