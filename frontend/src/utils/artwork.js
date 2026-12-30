@@ -149,6 +149,12 @@ export function generateMockupSvg(it, view = 0, theme = 'light') {
 }
 
 export function getMockupArt(it, view = 0, theme = 'light') {
+  if (!view && it?.img) {
+    return it.img;
+  }
+  if (view > 0 && Array.isArray(it?.gallery) && it.gallery[view - 1]) {
+    return it.gallery[view - 1];
+  }
   if (!view && THEMED_SHOT_IDS.has(it.id)) {
     return `/assets/shot-${it.id}-${theme === 'dark' ? 'dark' : 'light'}.jpg`;
   }
@@ -156,6 +162,9 @@ export function getMockupArt(it, view = 0, theme = 'light') {
 }
 
 export function getMockupHeroArt(it, theme = 'light') {
+  if (it?.img) {
+    return it.img;
+  }
   if (it.id === 9) {
     return getNightSrc(theme);
   }

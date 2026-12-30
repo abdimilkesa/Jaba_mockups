@@ -194,6 +194,16 @@ export default function App() {
     [refreshStats]
   );
 
+  const publishedMockups = useMemo(
+    () => allMockups.filter((m) => (m.status || 'Published') === 'Published'),
+    [allMockups]
+  );
+
+  const publishedFilteredMockups = useMemo(
+    () => filteredMockups.filter((m) => (m.status || 'Published') === 'Published'),
+    [filteredMockups]
+  );
+
   const activeDetailItem = useMemo(
     () => allMockups.find((m) => `m-${m.id}` === hash),
     [allMockups, hash]
@@ -271,8 +281,8 @@ export default function App() {
           />
         ) : hash === 'mockups' ? (
           <MockupsPage
-            items={filteredMockups}
-            totalCount={allMockups.length}
+            items={publishedFilteredMockups}
+            totalCount={publishedMockups.length}
             loading={loadingList}
             categories={categories}
             filters={filters}
@@ -284,8 +294,8 @@ export default function App() {
           />
         ) : (
           <HomePage
-            items={allMockups}
-            totalCount={allMockups.length}
+            items={publishedMockups}
+            totalCount={publishedMockups.length}
             categories={categories}
             links={links}
             theme={theme}

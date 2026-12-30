@@ -2,7 +2,7 @@ import { SearchIcon, MenuIcon } from './Icons.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import { getLogoSrc } from '../utils/artwork.js';
 
-const NAV_ITEMS = ['Home', 'Mockups', 'Categories', 'About', 'Contact'];
+const NAV_ITEMS = ['Home', 'Mockups', 'Categories', 'About', 'Contact', 'Admin'];
 
 export default function Header({ route, theme, onToggleTheme, menuOpen, setMenuOpen, onSearchClick }) {
   const current = route || 'home';

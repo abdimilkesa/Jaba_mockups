@@ -1,6 +1,6 @@
 import { getLogoSrc } from '../utils/artwork.js';
 
-const EXPLORE_LINKS = ['Home', 'Mockups', 'About', 'Contact'];
+const EXPLORE_LINKS = ['Home', 'Mockups', 'About', 'Contact', 'Admin'];
 
 export default function Footer({ theme, links, categories, onSelectCategory }) {
   const telegramUrl = links?.Telegram || 'https://t.me/';

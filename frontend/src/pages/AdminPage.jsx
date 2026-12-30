@@ -1097,6 +1097,9 @@ export default function AdminPage({
             {PAGES[page]}
           </h1>
           <div className="ml-auto flex items-center gap-2">
+            <a href="#home" className={`${btnCls} no-underline`}>
+              ← View site
+            </a>
             <button type="button" className={btnCls} onClick={onToggleTheme}>
               {isDark ? '☀ Light' : '☾ Dark'}
             </button>
