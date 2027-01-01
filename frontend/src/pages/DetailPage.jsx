@@ -1,174 +1,418 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import DownloadModal from '../components/DownloadModal.jsx';
 import { VIEWS, getMockupArt, getMockupHeroArt } from '../utils/artwork.js';
 
-export default function DetailPage({ it, theme, telegramUrl, onDownloaded }) {
+export default function DetailPage({ it, allMockups = [], theme, telegramUrl, onDownloaded }) {
   const [dlOpen, setDlOpen] = useState(false);
+  const [viewIdx, setViewIdx] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [natSize, setNatSize] = useState(null);
+  const [full, setFull] = useState(false);
+  const [note, setNote] = useState('');
+  const [favs, setFavs] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('jabaa_favs')) || [];
+    } catch {
+      return [];
+    }
+  });
 
-  const uploadedImages = [it.img, ...(Array.isArray(it.gallery) ? it.gallery : [])].filter(Boolean);
+  const stageRef = useRef(null);
+
+  const uploadedImages = useMemo(
+    () => [it.img, ...(Array.isArray(it.gallery) ? it.gallery : [])].filter(Boolean),
+    [it.img, it.gallery]
+  );
   const hasUploaded = uploadedImages.length > 0;
 
-  const downloadButton = (
-    <button
-      type="button"
-      onClick={() => setDlOpen(true)}
-      className="btn-pill btn-hot"
-    >
-      ↓ Download {it.formats.join(' / ')}
-    </button>
-  );
+  const viewOptions = useMemo(() => {
+    if (hasUploaded) {
+      return uploadedImages.map((src, idx) => ({
+        label: idx === 0 ? 'Main Preview' : `Image ${idx + 1}`,
+        src,
+      }));
+    }
+    return VIEWS.map(([name], idx) => ({
+      label: name,
+      src: idx === 0 ? getMockupHeroArt(it, theme) : getMockupArt(it, idx, theme),
+    }));
+  }, [hasUploaded, uploadedImages, it, theme]);
+
+  const activeView = viewOptions[viewIdx] || viewOptions[0];
+  const isFav = favs.includes(it.id);
+
+  useEffect(() => {
+    setViewIdx(0);
+    setZoom(1);
+    setNatSize(null);
+    setDlOpen(false);
+    setNote('');
+  }, [it.id]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (document.querySelector('[role="dialog"]')) return;
+      if (e.key === 'ArrowRight') {
+        setViewIdx((v) => (v + 1) % viewOptions.length);
+        setZoom(1);
+      } else if (e.key === 'ArrowLeft') {
+        setViewIdx((v) => (v - 1 + viewOptions.length) % viewOptions.length);
+        setZoom(1);
+      } else if (e.key === 'Escape') {
+        setFull(false);
+      }
+    };
+    const onFsChange = () => {
+      if (!document.fullscreenElement) setFull(false);
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('fullscreenchange', onFsChange);
+    };
+  }, [viewOptions.length]);
+
+  const toggleFullscreen = () => {
+    if (full) {
+      document.fullscreenElement?.exitFullscreen?.().catch(() => {});
+    } else {
+      stageRef.current?.requestFullscreen?.().catch(() => {});
+    }
+    setFull((prev) => !prev);
+  };
+
+  const toggleFav = () => {
+    const next = isFav ? favs.filter((id) => id !== it.id) : [...favs, it.id];
+    setFavs(next);
+    try {
+      localStorage.setItem('jabaa_favs', JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleShare = async () => {
+    const url = `${window.location.origin}${window.location.pathname}#m-${it.id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: it.title, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setNote('Link copied to clipboard.');
+      }
+    } catch (err) {
+      if (err?.name !== 'AbortError') setNote(`Copy link: ${url}`);
+    }
+  };
+
+  const related = useMemo(() => {
+    return [
+      ...allMockups.filter((x) => x.cat === it.cat && x.id !== it.id),
+      ...allMockups.filter((x) => x.cat !== it.cat && x.id !== it.id),
+    ].slice(0, 3);
+  }, [allMockups, it.cat, it.id]);
 
   return (
-    <article className="mx-auto max-w-[960px] px-5 pt-8 text-center">
-      <a href="#mockups" className="text-[0.85rem] text-muted no-underline hover:text-accent">
-        ← Mockups / {it.cat} Mockups
-      </a>
-
-      <h1 className="mt-4 font-sans text-[clamp(1.8rem,5vw,2.4rem)] font-bold tracking-[-0.03em]">
-        {it.title} Mockup
-      </h1>
-
-      <p className="mt-3 flex flex-wrap justify-center gap-[18px] text-[0.9rem] text-muted">
-        <span>{it.formats.join(', ')}</span>
-        <span>{it.premium ? 'Premium' : 'Free'} resource</span>
-        {it.downloads > 0 && (
-          <span>
-            <b className="text-ink">{it.downloads}</b> download{it.downloads === 1 ? '' : 's'}
-          </span>
-        )}
-        <span>
-          Published in{' '}
-          <a href="#mockups" className="font-semibold text-ink no-underline hover:text-accent">
-            Mockups
-          </a>
-        </span>
-      </p>
-
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
-        {downloadButton}
-        {it.formats.includes('PSD') && (
+    <article className="px-5 pb-[72px] pt-7">
+      <div className="mx-auto max-w-[1120px]">
+        <div className="mb-4">
           <a
-            href={telegramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-pill no-underline"
+            href="#mockups"
+            className="text-[0.88rem] font-medium text-muted no-underline transition-colors hover:text-accent"
           >
-            Get Premium File
+            ← Mockups / {it.cat}
           </a>
-        )}
-      </div>
-
-      {hasUploaded ? (
-        <div className="my-8 grid max-w-[740px] gap-8">
-          {uploadedImages.map((src, idx) => (
-            <figure
-              key={idx}
-              className={`m-0 flex items-center justify-center rounded-[14px] px-10 py-8 transition-colors ${
-                theme === 'dark'
-                  ? 'border border-[#2f2f2f] bg-[#1a1a1a] shadow-[0_18px_44px_#00000066]'
-                  : 'bg-[#eceae4] shadow-[0_12px_30px_#0000001c]'
-              }`}
-            >
-              <img
-                src={src}
-                alt={`${it.title} ${idx === 0 ? 'preview' : `image ${idx + 1}`}`}
-                loading={idx === 0 ? undefined : 'lazy'}
-                className="aspect-[4/3] w-full max-w-[620px] object-cover shadow-[0_18px_36px_#00000030]"
-              />
-            </figure>
-          ))}
         </div>
-      ) : (
-        <div className="my-8 grid max-w-[740px] gap-8">
-          <figure className={`m-0 flex items-center justify-center rounded-[14px] px-10 py-8 transition-colors ${
-                theme === 'dark'
-                  ? 'border border-[#2f2f2f] bg-[#1a1a1a] shadow-[0_18px_44px_#00000066]'
-                  : 'bg-[#eceae4] shadow-[0_12px_30px_#0000001c]'
-              }`}>
-            <img
-              src={getMockupHeroArt(it, theme)}
-              alt={`${it.title} mockup`}
-              className="aspect-[4/3] w-full max-w-[620px] object-cover shadow-[0_18px_36px_#00000030]"
-            />
-          </figure>
 
-          {VIEWS.slice(1).map(([name], idx) => (
-            <figure
-              key={name}
-              className={`m-0 flex items-center justify-center rounded-[14px] px-10 py-8 transition-colors ${
-                theme === 'dark'
-                  ? 'border border-[#2f2f2f] bg-[#1a1a1a] shadow-[0_18px_44px_#00000066]'
-                  : 'bg-[#eceae4] shadow-[0_12px_30px_#0000001c]'
-              }`}
-            >
-              <img
-                src={getMockupArt(it, idx + 1, theme)}
-                alt={`${it.title}, ${name}`}
-                loading="lazy"
-                className="aspect-[4/3] w-full max-w-[620px] object-cover shadow-[0_18px_36px_#00000030]"
-              />
-            </figure>
-          ))}
-        </div>
-      )}
-
-      <div className="mt-8 rounded-[14px] border border-line bg-surface text-left shadow-[0_6px_20px_#0000000d]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
-          <h3 className="m-0 font-heading text-base font-bold">
-            Mockup specifications
-          </h3>
-          <span className={`tag-pill ${it.premium ? 'tag-premium' : ''}`}>
-            {it.premium ? '♛ Premium' : 'Free'}
+        <h1 className="mb-7 text-center font-heading text-[clamp(2rem,5vw,3rem)] font-bold uppercase tracking-[0.03em] text-ink">
+          {it.title}{' '}
+          <span className="font-serif text-[1.05em] font-normal italic normal-case text-accent">
+            Mockup
           </span>
+        </h1>
+
+        {/* Hero Split Grid */}
+        <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] overflow-hidden rounded-[16px] border border-line bg-surface shadow-[0_12px_30px_rgba(0,0,0,0.12)] max-[820px]:grid-cols-1">
+          {/* Interactive Preview Stage */}
+          <div
+            ref={stageRef}
+            className={
+              full
+                ? 'fixed inset-0 z-40 flex flex-col bg-canvas text-ink'
+                : 'relative min-h-[380px] bg-canvas'
+            }
+          >
+            <div
+              className={
+                full
+                  ? 'flex min-h-0 flex-1 overflow-auto p-6'
+                  : 'absolute inset-0 flex overflow-auto'
+              }
+            >
+              <div
+                className="m-auto flex-none"
+                style={{
+                  width: `${full ? zoom * 100 : 100}%`,
+                  height: `${full ? zoom * 100 : 100}%`,
+                }}
+              >
+                <img
+                  key={`${it.id}-${viewIdx}`}
+                  src={activeView.src}
+                  alt={`${it.title} — ${activeView.label}`}
+                  onLoad={(e) =>
+                    setNatSize({
+                      w: e.currentTarget.naturalWidth,
+                      h: e.currentTarget.naturalHeight,
+                    })
+                  }
+                  onClick={() => !full && toggleFullscreen()}
+                  className={`h-full w-full max-w-none ${
+                    full ? 'cursor-default object-contain' : 'cursor-zoom-in object-cover'
+                  }`}
+                />
+              </div>
+            </div>
+
+            {full && (
+              <div className="flex justify-center gap-2 border-t border-line bg-surface p-3">
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
+                  className="btn-pill min-w-[44px]"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  onClick={() => setZoom((z) => Math.min(4, z + 0.25))}
+                  className="btn-pill min-w-[44px]"
+                >
+                  +
+                </button>
+                <button type="button" onClick={toggleFullscreen} className="btn-pill">
+                  Close
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Right Brand / Controls Panel */}
+          <aside className="flex flex-col gap-3.5 border-l border-line bg-surface px-[30px] py-7 max-[820px]:border-l-0 max-[820px]:border-t">
+            {/* Rotating JC Badge */}
+            <div className="relative h-[118px] w-[118px] self-end max-[820px]:h-[96px] max-[820px]:w-[96px] max-[820px]:self-start">
+              <svg
+                viewBox="0 0 120 120"
+                aria-hidden="true"
+                className="h-full w-full animate-[spin_26s_linear_infinite]"
+              >
+                <path id="jabaa-ring" fill="none" d="M60 12a48 48 0 1 1-.1 0" />
+                <text
+                  fill="currentColor"
+                  className="text-ink"
+                  fontSize="9.5"
+                  fontWeight="700"
+                  letterSpacing="1.2"
+                >
+                  <textPath href="#jabaa-ring" textLength="298">
+                    JABAA CREATIVITY · JABAA CREATIVITY ·
+                  </textPath>
+                </text>
+              </svg>
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 m-auto grid h-[52px] w-[52px] place-items-center rounded-full bg-accent font-heading font-extrabold text-on-accent"
+              >
+                JC
+              </div>
+            </div>
+
+            <div>
+              <h2 className="m-0 mb-1.5 font-heading text-[1.6rem] font-bold leading-tight text-ink">
+                Jabaa Creativity
+              </h2>
+              <p className="m-0 text-[0.95rem] text-muted">
+                Ideas made visible. Logos, brand systems, and mockups built for real presentations.
+              </p>
+            </div>
+
+            {/* View Angle Chips */}
+            <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label="Mockup views">
+              {viewOptions.map((view, idx) => {
+                const active = viewIdx === idx;
+                return (
+                  <button
+                    key={view.label}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setViewIdx(idx);
+                      setZoom(1);
+                    }}
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-[0.8rem] transition-colors ${
+                      active
+                        ? 'border-accent bg-accent font-semibold text-on-accent'
+                        : 'border-line bg-canvas text-ink hover:border-accent/60'
+                    }`}
+                  >
+                    {view.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Save / Share Actions */}
+            <div className="mt-auto flex flex-wrap gap-2 pt-3">
+              <button
+                type="button"
+                aria-pressed={isFav}
+                aria-label="Favorite mockup"
+                onClick={toggleFav}
+                className={`min-h-[42px] cursor-pointer rounded-full border px-4 py-2 font-semibold transition-colors ${
+                  isFav
+                    ? 'border-accent bg-accent/10 text-accent'
+                    : 'border-line bg-canvas text-ink hover:border-accent/60'
+                }`}
+              >
+                {isFav ? '♥ Saved' : '♡ Save'}
+              </button>
+              <button
+                type="button"
+                onClick={handleShare}
+                className="min-h-[42px] cursor-pointer rounded-full border border-line bg-canvas px-4 py-2 font-semibold text-ink transition-colors hover:border-accent/60"
+              >
+                Share
+              </button>
+            </div>
+
+            {note && (
+              <small className="min-h-[1.2em] text-[0.84rem] text-muted" role="status">
+                {note}
+              </small>
+            )}
+          </aside>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 border-b border-line px-5 py-4 text-[0.9rem] max-[520px]:grid-cols-1">
-          <div>
-            <span className="block text-[0.78rem] uppercase tracking-wide text-muted">Category</span>
-            <b className="text-ink">{it.cat}</b>
-          </div>
-          <div>
-            <span className="block text-[0.78rem] uppercase tracking-wide text-muted">Formats</span>
-            <b className="text-ink">{it.formats.join(', ')}</b>
-          </div>
-          <div>
-            <span className="block text-[0.78rem] uppercase tracking-wide text-muted">Preview files</span>
-            <b className="text-ink">
-              {hasUploaded ? `${uploadedImages.length} image${uploadedImages.length === 1 ? '' : 's'}` : `${VIEWS.length} angles`}
-            </b>
-          </div>
-          <div>
-            <span className="block text-[0.78rem] uppercase tracking-wide text-muted">License</span>
-            <b className="text-ink">{it.premium ? 'Premium (contact on Telegram)' : 'Free for personal & commercial use'}</b>
-          </div>
-        </div>
-
-        <div className="px-5 py-4">
-          <h4 className="m-0 mb-2 font-heading text-sm font-bold text-ink">About this mockup</h4>
-          <p className="m-0 text-ink">
-            {it.description ||
-              `A ${it.title.toLowerCase()} mockup that shows your branding in a real-world setting, so you can preview the presentation before printing.`}
-          </p>
-          <ul className="mt-3 list-disc space-y-1 pl-[18px] text-[0.9rem] text-muted">
-            <li>Sample download includes the front view (PNG)</li>
-            <li>
-              {it.formats.includes('PSD')
-                ? 'The PSD file is premium: ask on Telegram'
-                : 'No PSD file for this mockup'}
-            </li>
-          </ul>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4">
-          {downloadButton}
-          <div className="flex flex-wrap gap-2">
-            {[it.cat, 'Branding', ...it.formats].map((tag) => (
-              <span key={tag} className="tag-pill">
-                {tag}
-              </span>
+        {/* Related Mockup Cards */}
+        {related.length > 0 && (
+          <div className="mt-7 grid grid-cols-3 gap-6 max-[820px]:grid-cols-1 max-[820px]:gap-3.5">
+            {related.map((rel) => (
+              <a
+                key={rel.id}
+                href={`#m-${rel.id}`}
+                className="overflow-hidden rounded-[12px] border border-line bg-surface no-underline transition-all duration-200 hover:-translate-y-1 hover:border-accent/60 hover:shadow-[0_12px_30px_rgba(0,0,0,0.12)]"
+              >
+                <img
+                  src={getMockupArt(rel, 0, theme)}
+                  alt={rel.title}
+                  loading="lazy"
+                  className="aspect-[16/10] w-full object-cover"
+                />
+                <span className="flex items-center justify-between px-4 py-3.5">
+                  <span>
+                    <small className="block text-[0.72rem] uppercase tracking-wide text-muted">
+                      {rel.cat}
+                    </small>
+                    <b className="text-[1.02rem] text-ink">{rel.title}</b>
+                  </span>
+                  <span aria-hidden="true" className="text-accent">
+                    ⟶
+                  </span>
+                </span>
+              </a>
             ))}
           </div>
-        </div>
+        )}
+
+        {/* Specifications Card */}
+        <section
+          aria-label="Mockup specifications"
+          className="mt-8 overflow-hidden rounded-[16px] border border-line bg-surface text-ink"
+        >
+          <header className="flex items-center justify-between gap-3 border-b border-line px-6 py-[18px]">
+            <b className="text-[1.2rem]">Mockup specifications</b>
+            <span className={`tag-pill ${it.premium ? 'tag-premium' : ''}`}>
+              {it.premium ? 'Premium' : 'Free'}
+            </span>
+          </header>
+
+          <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-[18px] px-6 py-[22px]">
+            <div>
+              <dt className="text-[0.74rem] uppercase tracking-[0.05em] text-muted">Category</dt>
+              <dd className="m-0 mt-1 font-semibold">{it.cat}</dd>
+            </div>
+            <div>
+              <dt className="text-[0.74rem] uppercase tracking-[0.05em] text-muted">Formats</dt>
+              <dd className="m-0 mt-1 font-semibold">{it.formats.join(', ')}</dd>
+            </div>
+            <div>
+              <dt className="text-[0.74rem] uppercase tracking-[0.05em] text-muted">Image size</dt>
+              <dd className="m-0 mt-1 font-semibold">
+                {natSize ? `${natSize.w} × ${natSize.h} px` : 'Loading…'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[0.74rem] uppercase tracking-[0.05em] text-muted">License</dt>
+              <dd className="m-0 mt-1 font-semibold">
+                {it.premium
+                  ? 'Premium — contact studio for terms'
+                  : 'Free for personal & commercial use'}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="border-t border-line px-6 py-[18px]">
+            <h3 className="m-0 mb-2 text-[1.05rem] font-bold">About this mockup</h3>
+            <p className="m-0 mb-2.5 text-muted">
+              {it.description ||
+                `${it.title}: preview your identity in context before production.`}
+            </p>
+            <ul className="m-0 list-disc space-y-1 pl-5 text-muted">
+              <li>
+                {it.premium
+                  ? 'Premium asset: confirm usage terms before publishing.'
+                  : 'Includes PNG export for the selected angle.'}
+              </li>
+              <li>
+                {it.formats.includes('PSD') ? (
+                  <>
+                    PSD available:{' '}
+                    <a
+                      href={telegramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-accent underline"
+                    >
+                      request on Telegram
+                    </a>
+                  </>
+                ) : (
+                  'No PSD file included for this item.'
+                )}
+              </li>
+            </ul>
+          </div>
+
+          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-[18px]">
+            <button
+              type="button"
+              onClick={() => setDlOpen(true)}
+              className="btn-pill btn-hot"
+            >
+              ↓ Download {it.formats.join(' / ')}
+            </button>
+            <div className="flex flex-wrap gap-2">
+              {[...new Set([it.cat, 'Branding', ...it.formats])].map((tag) => (
+                <span key={tag} className="tag-pill">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </footer>
+        </section>
       </div>
 
       {dlOpen && (
